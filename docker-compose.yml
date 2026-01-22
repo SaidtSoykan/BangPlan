@@ -1,0 +1,45 @@
+services:
+  # --- Backend Service ---
+  api:
+    build:
+      context: ./BangPlan.API
+      dockerfile: Dockerfile
+    container_name: bangplan-api
+    ports:
+      - "5000:8080" # Host'taki 5000 portunu konteynerdeki 8080'e bağlar
+    volumes:
+      - ./BangPlan.API:/src # Kod değişikliklerini anlık yansıtmak için (Hot Reload)
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=BangPlanDb;Username=postgres;Password=postgres
+    depends_on:
+      - postgres
+
+  # --- Frontend Service ---
+  ui:
+    build:
+      context: ./BangPlan.UI
+      dockerfile: Dockerfile
+    container_name: bangplan-ui
+    ports:
+      - "3000:5173" # Vite varsayılan portu
+    volumes:
+      - ./BangPlan.UI:/app
+      - /app/node_modules # node_modules'u host'tan izole et (önemli!)
+    environment:
+      - CHOKIDAR_USEPOLLING=true # Dosya değişimlerini Docker üzerinden algılamak için
+      
+  postgres:
+    image: postgres:15-alpine
+    container_name: bangplan-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: BangPlanDb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata: # Verilerin kalıcı olması için volume
